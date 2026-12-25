@@ -23,7 +23,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: wisecow
-          image: wisecow:1.0.0
+          image: ghcr.io/dhagesakshi/wisecow:sha-0d78d02
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
