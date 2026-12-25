@@ -1,4 +1,4 @@
-name: Build and Push Wisecow Image
+name: Build, Push and Deploy Wisecow
 
 on:
   push:
@@ -48,3 +48,32 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+  deploy-to-kubernetes:
+    needs: build-and-push
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: self-hosted
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Verify Kubernetes access
+        run: |
+          kubectl config current-context
+          kubectl get nodes
+
+      - name: Deploy updated Wisecow image
+        run: |
+          IMAGE_TAG="sha-${GITHUB_SHA::7}"
+          IMAGE="ghcr.io/${IMAGE_NAME}:${IMAGE_TAG}"
+
+          echo "Deploying image: ${IMAGE}"
+
+          kubectl set image deployment/wisecow \
+            wisecow="${IMAGE}"
+
+      - name: Verify deployment rollout
+        run: |
+          kubectl rollout status deployment/wisecow --timeout=180s
+          kubectl get pods -l app=wisecow
